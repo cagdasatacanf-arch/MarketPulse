@@ -1,5 +1,7 @@
 """Classify articles into sectors based on content and ticker mentions."""
 
+from app.services.text_matching import contains_keyword
+
 SECTOR_KEYWORDS: dict[str, list[str]] = {
     "Technology": [
         "artificial intelligence", "AI", "machine learning", "SaaS", "cloud computing",
@@ -22,7 +24,7 @@ SECTOR_KEYWORDS: dict[str, list[str]] = {
         "credit", "debit", "payment", "Wall Street",
     ],
     "Healthcare": [
-        "biotech", "pharmaceutical", "drug", "FDA", "clinical trial", "therapy",
+        "biotech", "biotechnology", "pharmaceutical", "drug", "FDA", "clinical trial", "therapy",
         "medical device", "hospital", "healthcare", "vaccine", "gene therapy",
         "surgical robot", "telemedicine",
     ],
@@ -82,12 +84,11 @@ TICKER_SECTOR_MAP: dict[str, str] = {
 def classify_sectors(text: str, tickers: list[str]) -> list[str]:
     """Classify an article into sectors based on text content and mentioned tickers."""
     sectors = set()
-    text_lower = text.lower()
 
     # Classify by keyword matches in text
     for sector, keywords in SECTOR_KEYWORDS.items():
         for keyword in keywords:
-            if keyword.lower() in text_lower:
+            if contains_keyword(text, keyword):
                 sectors.add(sector)
                 break
 

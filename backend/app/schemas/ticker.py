@@ -1,7 +1,8 @@
-from datetime import datetime
 from typing import Optional
 
 from pydantic import BaseModel
+
+from app.schemas.types import UTCDatetime
 
 
 class TickerBase(BaseModel):
@@ -16,7 +17,7 @@ class TickerCreate(TickerBase):
 
 class TickerResponse(TickerBase):
     is_watchlisted: bool
-    added_at: datetime
+    added_at: UTCDatetime
 
     class Config:
         from_attributes = True

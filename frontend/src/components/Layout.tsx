@@ -5,7 +5,6 @@ import {
   Eye,
   Layers,
   Tags,
-  FileText,
   Rss,
   Settings,
   Sun,
@@ -17,6 +16,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { useThemeStore } from "../stores/useThemeStore";
+import { useIngestStore } from "../stores/useIngestStore";
 import { ingestApi } from "../api/client";
 import { cn } from "../lib/utils";
 
@@ -36,6 +36,7 @@ const navItems = [
 export default function Layout({ children }: LayoutProps) {
   const location = useLocation();
   const { isDark, toggleTheme } = useThemeStore();
+  const markIngested = useIngestStore((s) => s.markIngested);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -44,6 +45,7 @@ export default function Layout({ children }: LayoutProps) {
     setIsRefreshing(true);
     try {
       await ingestApi.trigger();
+      markIngested();
     } catch (e) {
       console.error("Ingestion failed:", e);
     } finally {

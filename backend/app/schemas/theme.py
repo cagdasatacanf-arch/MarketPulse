@@ -1,7 +1,8 @@
-from datetime import datetime
 from uuid import UUID
 
 from pydantic import BaseModel
+
+from app.schemas.types import UTCDatetime
 
 
 class ThemeBase(BaseModel):
@@ -22,7 +23,7 @@ class ThemeUpdate(BaseModel):
 class ThemeResponse(ThemeBase):
     id: UUID
     is_active: bool
-    created_at: datetime
+    created_at: UTCDatetime
 
     class Config:
         from_attributes = True

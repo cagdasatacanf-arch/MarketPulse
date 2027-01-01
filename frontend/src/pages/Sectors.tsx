@@ -3,16 +3,17 @@ import { useSearchParams } from "react-router-dom";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import {
   sectorsApi,
-  newsApi,
   type SectorStats,
   type SentimentTrend,
   type Article,
 } from "../api/client";
+import { useIngestStore } from "../stores/useIngestStore";
 import ArticleCard from "../components/ArticleCard";
 import SectorHeatmap from "../components/SectorHeatmap";
 
 export default function Sectors() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const ingestCount = useIngestStore((s) => s.ingestCount);
   const [sectors, setSectors] = useState<SectorStats[]>([]);
   const [selectedSector, setSelectedSector] = useState<string | null>(
     searchParams.get("sector")
@@ -26,7 +27,7 @@ export default function Sectors() {
       setSectors(res.data);
       setLoading(false);
     });
-  }, []);
+  }, [ingestCount]);
 
   useEffect(() => {
     if (selectedSector) {
@@ -39,7 +40,7 @@ export default function Sectors() {
         setSentimentTrend(sentimentRes.data);
       });
     }
-  }, [selectedSector]);
+  }, [selectedSector, ingestCount]);
 
   const handleSectorClick = (sector: string) => {
     setSelectedSector(sector);

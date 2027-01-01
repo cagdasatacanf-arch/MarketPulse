@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { Plus, Trash2, Eye } from "lucide-react";
 import { watchlistApi, newsApi, type Ticker, type Article } from "../api/client";
+import { useIngestStore } from "../stores/useIngestStore";
 import ArticleCard from "../components/ArticleCard";
 
 export default function Watchlist() {
+  const ingestCount = useIngestStore((s) => s.ingestCount);
   const [tickers, setTickers] = useState<Ticker[]>([]);
   const [selectedTicker, setSelectedTicker] = useState<string | null>(null);
   const [tickerNews, setTickerNews] = useState<Article[]>([]);
@@ -72,7 +74,7 @@ export default function Watchlist() {
     if (selectedTicker) {
       fetchTickerNews(selectedTicker);
     }
-  }, [selectedTicker]);
+  }, [selectedTicker, ingestCount]);
 
   // Group tickers by sector
   const grouped: Record<string, Ticker[]> = {};

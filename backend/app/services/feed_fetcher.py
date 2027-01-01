@@ -1,7 +1,7 @@
 """RSS feed fetching and parsing service."""
 
-import logging
-from datetime import datetime
+from datetime import datetime, timezone
+from io import BytesIO
 from typing import Optional
 
 import feedparser
@@ -11,8 +11,6 @@ from dateutil import parser as dateparser
 from app.services.ticker_detection import detect_tickers
 from app.services.sector_classification import classify_sectors
 from app.services.relevance_scoring import detect_urgency
-
-logger = logging.getLogger(__name__)
 
 # Default financial RSS feeds
 DEFAULT_FEEDS = [
@@ -35,32 +33,51 @@ DEFAULT_FEEDS = [
 
 
 async def fetch_feed(url: str, timeout: int = 30) -> list[dict]:
-    """Fetch and parse an RSS feed, returning a list of article dicts."""
+    """Fetch and parse an RSS feed, returning a list of article dicts.
+
+    Raises if the feed cannot be fetched or is not a feed, so that the caller
+    can record it as unhealthy.
+    """
+    async with httpx.AsyncClient(follow_redirects=True, timeout=timeout) as client:
+        headers = {
+            "User-Agent": "MarketPulse/1.0 (Investment News Aggregator)"
+        }
+        response = await client.get(url, headers=headers)
+        response.raise_for_status()
+
+    # Bytes, not text: the XML declaration says how the feed is encoded
+    feed = feedparser.parse(BytesIO(response.content))
+    if not feed.version and not feed.entries:
+        raise ValueError("response is not an RSS or Atom feed")
+
     articles = []
-
-    try:
-        async with httpx.AsyncClient(follow_redirects=True, timeout=timeout) as client:
-            headers = {
-                "User-Agent": "MarketPulse/1.0 (Investment News Aggregator)"
-            }
-            response = await client.get(url, headers=headers)
-            response.raise_for_status()
-
-        feed = feedparser.parse(response.text)
-
-        for entry in feed.entries[:50]:  # Limit per feed
-            article = parse_feed_entry(entry, url)
-            if article:
-                articles.append(article)
-
-    except httpx.TimeoutException:
-        logger.warning(f"Timeout fetching feed: {url}")
-    except httpx.HTTPStatusError as e:
-        logger.warning(f"HTTP error fetching feed {url}: {e.response.status_code}")
-    except Exception as e:
-        logger.error(f"Error fetching feed {url}: {e}")
+    for entry in feed.entries[:50]:  # Limit per feed
+        article = parse_feed_entry(entry, url)
+        if article:
+            articles.append(article)
 
     return articles
+
+
+def parse_published(entry: dict) -> datetime:
+    """Get an entry's date as naive UTC, which is how the database stores dates."""
+    for date_field in ["published", "updated", "created"]:
+        # feedparser converts the dates it understands to UTC
+        parsed = entry.get(f"{date_field}_parsed")
+        if parsed:
+            return datetime(*parsed[:6])
+
+        raw_date = entry.get(date_field)
+        if raw_date:
+            try:
+                published = dateparser.parse(raw_date)
+            except (ValueError, TypeError, OverflowError):
+                continue
+            if published.tzinfo:
+                published = published.astimezone(timezone.utc).replace(tzinfo=None)
+            return published
+
+    return datetime.utcnow()
 
 
 def parse_feed_entry(entry: dict, feed_url: str) -> Optional[dict]:
@@ -70,20 +87,6 @@ def parse_feed_entry(entry: dict, feed_url: str) -> Optional[dict]:
 
     if not title or not link:
         return None
-
-    # Parse published date
-    published = None
-    for date_field in ["published", "updated", "created"]:
-        raw_date = getattr(entry, date_field, None)
-        if raw_date:
-            try:
-                published = dateparser.parse(raw_date)
-                break
-            except (ValueError, TypeError):
-                continue
-
-    if published is None:
-        published = datetime.utcnow()
 
     # Extract summary
     summary = ""
@@ -110,10 +113,10 @@ def parse_feed_entry(entry: dict, feed_url: str) -> Optional[dict]:
     source = extract_source_name(feed_url)
 
     return {
-        "title": title.strip(),
+        "title": title.strip()[:500],  # Column limit
         "source": source,
         "source_url": link,
-        "published_at": published,
+        "published_at": parse_published(entry),
         "fetched_at": datetime.utcnow(),
         "summary": summary,
         "tickers": tickers,

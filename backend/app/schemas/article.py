@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
+from app.schemas.types import UTCDatetime
+
 
 class ArticleBase(BaseModel):
     title: str
@@ -27,8 +29,8 @@ class ArticleCreate(ArticleBase):
 
 class ArticleResponse(ArticleBase):
     id: UUID
-    published_at: datetime
-    fetched_at: datetime
+    published_at: UTCDatetime
+    fetched_at: UTCDatetime
 
     class Config:
         from_attributes = True

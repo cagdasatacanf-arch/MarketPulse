@@ -1,38 +1,31 @@
 import { useEffect, useState } from "react";
 import { Plus, Trash2, Edit2, X, Check } from "lucide-react";
 import { themesApi, type Theme, type Article } from "../api/client";
+import { useIngestStore } from "../stores/useIngestStore";
 import ArticleCard from "../components/ArticleCard";
 
 export default function Themes() {
+  const ingestCount = useIngestStore((s) => s.ingestCount);
   const [themes, setThemes] = useState<Theme[]>([]);
   const [selectedTheme, setSelectedTheme] = useState<Theme | null>(null);
   const [themeNews, setThemeNews] = useState<Article[]>([]);
-  const [loading, setLoading] = useState(true);
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingTheme, setEditingTheme] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
   const [newKeywords, setNewKeywords] = useState("");
   const [editKeywords, setEditKeywords] = useState("");
 
-  const fetchThemes = async () => {
-    try {
-      const res = await themesApi.getThemes();
-      setThemes(res.data);
-    } catch (err) {
-      console.error("Failed to fetch themes:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const fetchThemes = () =>
+    themesApi
+      .getThemes()
+      .then((res) => setThemes(res.data))
+      .catch((err) => console.error("Failed to fetch themes:", err));
 
-  const fetchThemeNews = async (id: string) => {
-    try {
-      const res = await themesApi.getThemeNews(id);
-      setThemeNews(res.data.articles);
-    } catch (err) {
-      console.error("Failed to fetch theme news:", err);
-    }
-  };
+  const fetchThemeNews = (id: string) =>
+    themesApi
+      .getThemeNews(id)
+      .then((res) => setThemeNews(res.data.articles))
+      .catch((err) => console.error("Failed to fetch theme news:", err));
 
   const handleCreate = async () => {
     if (!newName) return;
@@ -86,7 +79,7 @@ export default function Themes() {
     if (selectedTheme) {
       fetchThemeNews(selectedTheme.id);
     }
-  }, [selectedTheme]);
+  }, [selectedTheme, ingestCount]);
 
   return (
     <div className="max-w-[1200px] mx-auto">

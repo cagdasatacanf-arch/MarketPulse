@@ -1,8 +1,9 @@
-from datetime import datetime
 from typing import Optional
 from uuid import UUID
 
 from pydantic import BaseModel
+
+from app.schemas.types import UTCDatetime
 
 
 class FeedBase(BaseModel):
@@ -18,9 +19,9 @@ class FeedCreate(FeedBase):
 class FeedResponse(FeedBase):
     id: UUID
     is_active: bool
-    last_fetched_at: Optional[datetime]
+    last_fetched_at: Optional[UTCDatetime]
     health_status: str
-    created_at: datetime
+    created_at: UTCDatetime
 
     class Config:
         from_attributes = True

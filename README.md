@@ -4,7 +4,7 @@ Investment news aggregation and research dashboard for active individual investo
 
 ## Features (Phase 1 MVP)
 
-- **News Aggregation** - RSS feed ingestion from 15+ financial news sources (Reuters, CNBC, MarketWatch, WSJ, Seeking Alpha, etc.)
+- **News Aggregation** - RSS feed ingestion with 15 default feeds (Reuters, CNBC, MarketWatch, WSJ, Seeking Alpha, etc.)
 - **Smart Categorization** - Automatic sector classification and ticker detection for all articles
 - **Investment Themes** - Custom thematic tagging engine (SaaSapocalypse, Defense Supercycle, Nuclear Renaissance, etc.)
 - **Relevance Scoring** - Articles scored 0-100 based on watchlist match, sector, theme, source credibility, and recency
@@ -18,13 +18,12 @@ Investment news aggregation and research dashboard for active individual investo
 
 | Layer | Technology |
 |---|---|
-| Frontend | React 18 + TypeScript + Vite |
+| Frontend | React 19 + TypeScript + Vite |
 | Styling | Tailwind CSS v4 |
 | Charts | Recharts |
 | State | Zustand + TanStack Query |
 | Backend | FastAPI (Python) |
 | Database | PostgreSQL |
-| Cache | Redis |
 
 ## Quick Start
 
@@ -43,14 +42,32 @@ docker compose up --build
 **Backend:**
 ```bash
 cd backend
-python -m venv venv
+python3.12 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
-# Set up PostgreSQL and Redis, then:
 uvicorn app.main:app --reload
 ```
 
-**Frontend:**
+Use Python 3.12. Some of the pinned packages do not install on newer versions.
+
+The backend needs PostgreSQL. By default it connects to `localhost:5432` with the
+user, password and database name `marketpulse`. To start one that matches:
+
+```bash
+docker compose up -d db
+```
+
+Or create them in a PostgreSQL of your own:
+
+```bash
+sudo -u postgres psql -c "CREATE ROLE marketpulse LOGIN CREATEDB PASSWORD 'marketpulse'"
+sudo -u postgres createdb -O marketpulse marketpulse
+```
+
+For other connection details, copy `backend/.env.example` to `backend/.env` and edit it.
+The tables, default feeds, themes and watchlist are created on first start.
+
+**Frontend** (Node.js 20.19+ or 22.12+):
 ```bash
 cd frontend
 npm install
@@ -65,7 +82,28 @@ After starting the app, trigger feed ingestion:
 curl -X POST http://localhost:8000/api/ingest
 ```
 
-Or click the refresh button in the dashboard top bar.
+Or click the refresh button in the dashboard top bar. Feeds are fetched only when you
+ask for it, not on a schedule. Feeds that could not be fetched show a red icon on the
+RSS Feeds page.
+
+### Run the Tests
+
+```bash
+cd backend
+pip install -r requirements-dev.txt
+pytest
+```
+
+The ingestion tests need PostgreSQL. They create and use a separate `marketpulse_test`
+database. Set `TEST_DATABASE_URL` to use another one; its name must end in `_test`.
+
+Type check, build and lint the frontend:
+
+```bash
+cd frontend
+npm run build
+npm run lint
+```
 
 ## API Endpoints
 
@@ -94,7 +132,9 @@ MarketPulse/
 │   │   ├── models/       # SQLAlchemy ORM models
 │   │   ├── schemas/      # Pydantic request/response schemas
 │   │   └── services/     # Business logic (ingestion, scoring, detection)
+│   ├── tests/            # Backend tests
 │   ├── Dockerfile
+│   ├── requirements-dev.txt
 │   └── requirements.txt
 ├── frontend/
 │   ├── src/

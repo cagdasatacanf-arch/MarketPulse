@@ -1,7 +1,9 @@
 """Compute relevance scores for articles based on watchlist, sectors, themes, and recency."""
 
 import math
-from datetime import datetime, timedelta
+from datetime import datetime
+
+from app.services.text_matching import INFLECTED_ENDINGS, contains_keyword
 
 
 # Source credibility tiers
@@ -78,7 +80,7 @@ def compute_relevance_score(
 
 def detect_urgency(title: str, summary: str) -> tuple[bool, str | None]:
     """Detect if an article is urgent based on its content."""
-    text = f"{title} {summary}".lower()
+    text = f"{title} {summary}"
 
     urgency_patterns = [
         (["earnings surprise", "beats estimate", "misses estimate", "earnings beat", "earnings miss"],
@@ -102,7 +104,7 @@ def detect_urgency(title: str, summary: str) -> tuple[bool, str | None]:
 
     for keywords, reason in urgency_patterns:
         for keyword in keywords:
-            if keyword in text:
+            if contains_keyword(text, keyword, INFLECTED_ENDINGS):
                 return True, reason
 
     return False, None

@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { Plus, Trash2, Rss, CheckCircle, AlertCircle, Clock } from "lucide-react";
 import { feedsApi, type Feed } from "../api/client";
+import { useIngestStore } from "../stores/useIngestStore";
 import { formatDistanceToNow } from "date-fns";
 
 export default function Feeds() {
+  const ingestCount = useIngestStore((s) => s.ingestCount);
   const [feeds, setFeeds] = useState<Feed[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -51,7 +53,7 @@ export default function Feeds() {
 
   useEffect(() => {
     fetchFeeds();
-  }, []);
+  }, [ingestCount]);
 
   const healthIcon = (status: string) => {
     switch (status) {

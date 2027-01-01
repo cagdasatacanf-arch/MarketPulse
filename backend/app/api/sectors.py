@@ -11,6 +11,7 @@ from app.services.sector_classification import SECTOR_KEYWORDS
 
 router = APIRouter(prefix="/api/sectors", tags=["sectors"])
 
+# Sector routes use :path because "Macro / Economy" contains a slash
 SECTOR_NAMES = list(SECTOR_KEYWORDS.keys())
 
 
@@ -37,7 +38,7 @@ async def get_sectors(db: AsyncSession = Depends(get_db)):
     return sectors
 
 
-@router.get("/{sector_name}/news", response_model=ArticleListResponse)
+@router.get("/{sector_name:path}/news", response_model=ArticleListResponse)
 async def get_sector_news(
     sector_name: str,
     page: int = Query(1, ge=1),
@@ -68,7 +69,7 @@ async def get_sector_news(
     )
 
 
-@router.get("/{sector_name}/sentiment")
+@router.get("/{sector_name:path}/sentiment")
 async def get_sector_sentiment(
     sector_name: str,
     days: int = Query(7, ge=1, le=30),

@@ -73,6 +73,13 @@ export interface SectorStats {
   avg_sentiment: number;
 }
 
+export interface Settings {
+  feed_refresh_interval: number;
+  urgency_notifications: boolean;
+  dark_mode: boolean;
+  max_articles_per_page: number;
+}
+
 export interface SentimentTrend {
   date: string;
   avg_sentiment: number;
@@ -106,7 +113,7 @@ export const watchlistApi = {
   addTicker: (data: { symbol: string; company_name: string; sector?: string }) =>
     api.post<Ticker>("/watchlist", data),
 
-  removeTicker: (symbol: string) => api.delete(`/watchlist/${symbol}`),
+  removeTicker: (symbol: string) => api.delete(`/watchlist/${encodeURIComponent(symbol)}`),
 };
 
 export const themesApi = {
@@ -128,10 +135,10 @@ export const sectorsApi = {
   getSectors: () => api.get<SectorStats[]>("/sectors"),
 
   getSectorNews: (name: string, page?: number) =>
-    api.get<ArticleListResponse>(`/sectors/${name}/news`, { params: { page } }),
+    api.get<ArticleListResponse>(`/sectors/${encodeURIComponent(name)}/news`, { params: { page } }),
 
   getSectorSentiment: (name: string, days?: number) =>
-    api.get<SentimentTrend[]>(`/sectors/${name}/sentiment`, { params: { days } }),
+    api.get<SentimentTrend[]>(`/sectors/${encodeURIComponent(name)}/sentiment`, { params: { days } }),
 };
 
 export const feedsApi = {
@@ -144,12 +151,13 @@ export const feedsApi = {
 };
 
 export const ingestApi = {
-  trigger: () => api.post("/ingest"),
+  // Waits for every feed, and one slow feed alone can take 30 seconds
+  trigger: () => api.post("/ingest", undefined, { timeout: 120_000 }),
 };
 
 export const settingsApi = {
-  get: () => api.get("/settings"),
-  update: (data: Record<string, unknown>) => api.put("/settings", data),
+  get: () => api.get<Settings>("/settings"),
+  update: (data: Partial<Settings>) => api.put<Settings>("/settings", data),
 };
 
 export default api;

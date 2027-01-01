@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { settingsApi } from "../api/client";
+import { settingsApi, type Settings } from "../api/client";
 import { useThemeStore } from "../stores/useThemeStore";
 
 export default function SettingsPage() {
   const { isDark, toggleTheme } = useThemeStore();
-  const [settings, setSettings] = useState<Record<string, any>>({});
+  const [settings, setSettings] = useState<Partial<Settings>>({});
   const [loading, setLoading] = useState(true);
   const [saved, setSaved] = useState(false);
 

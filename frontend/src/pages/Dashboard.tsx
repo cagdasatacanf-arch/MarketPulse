@@ -4,6 +4,7 @@ import { RefreshCw, AlertTriangle } from "lucide-react";
 import ArticleCard from "../components/ArticleCard";
 import SectorHeatmap from "../components/SectorHeatmap";
 import TrendingSidebar from "../components/TrendingSidebar";
+import { useIngestStore } from "../stores/useIngestStore";
 import {
   newsApi,
   sectorsApi,
@@ -14,6 +15,7 @@ import {
 
 export default function Dashboard() {
   const navigate = useNavigate();
+  const ingestCount = useIngestStore((s) => s.ingestCount);
   const [articles, setArticles] = useState<Article[]>([]);
   const [urgentArticles, setUrgentArticles] = useState<Article[]>([]);
   const [sectors, setSectors] = useState<SectorStats[]>([]);
@@ -55,7 +57,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     fetchData();
-  }, [page, sortBy]);
+  }, [page, sortBy, ingestCount]);
 
   return (
     <div className="max-w-[1600px] mx-auto">
@@ -94,7 +96,7 @@ export default function Dashboard() {
             </h2>
             <SectorHeatmap
               sectors={sectors}
-              onSectorClick={(sector) => navigate(`/sectors?sector=${sector}`)}
+              onSectorClick={(sector) => navigate(`/sectors?sector=${encodeURIComponent(sector)}`)}
             />
           </div>
 
